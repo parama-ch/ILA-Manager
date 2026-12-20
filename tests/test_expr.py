@@ -49,3 +49,35 @@ def test_unresolved_returns_none():
     assert evaluate_expression("UNKNOWN_VAR - 1", {}) is None
     assert evaluate_expression("", {}) is None
     assert evaluate_expression("   ", {}) is None
+
+
+def test_huge_exponent_bounded():
+    import time
+
+    start = time.monotonic()
+    result = evaluate_expression("2**999999999")
+    elapsed = time.monotonic() - start
+    assert result is None
+    assert elapsed < 1.0
+
+
+def test_deeply_nested_parens_returns_none():
+    expr = "(" * 5000 + "1" + ")" * 5000
+    assert evaluate_expression(expr) is None
+
+
+def test_clog2_values():
+    assert evaluate_expression("$clog2(1)") == 0
+    assert evaluate_expression("$clog2(2)") == 1
+    assert evaluate_expression("$clog2(3)") == 2
+    assert evaluate_expression("$clog2(8)") == 3
+    assert evaluate_expression("$clog2(9)") == 4
+    assert evaluate_expression("$clog2(1024)") == 10
+
+
+def test_normal_widths_with_symbols():
+    syms = {"DATA_WIDTH": 32, "ADDR_WIDTH": 12}
+    assert evaluate_expression("DATA_WIDTH-1", syms) == 31
+    assert evaluate_expression("ADDR_WIDTH-1", syms) == 11
+    assert evaluate_expression("(DATA_WIDTH / 8) - 1", syms) == 3
+
