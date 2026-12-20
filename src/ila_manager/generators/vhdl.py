@@ -107,13 +107,12 @@ def generate_vhdl(
     # Align port map arrows
     max_lhs_len = max(len(lhs) for lhs, _, _ in port_associations) if port_associations else 8
 
-    total = len(port_associations)
+    last_active_idx = max((idx for idx, (lhs, _, _) in enumerate(port_associations) if not lhs.startswith("--")), default=-1)
     for i, (lhs, rhs, cmt) in enumerate(port_associations):
-        is_last = (i == total - 1)
-        sep = "" if is_last else ","
+        sep = "" if i >= last_active_idx else ","
 
         if lhs.startswith("--"):
-            lines.append(f"        {lhs:<{max_lhs_len}} => {rhs}{sep}")
+            lines.append(f"        {lhs:<{max_lhs_len}} => {rhs}")
         else:
             cmt_str = f"  -- {cmt}" if cmt else ""
             lines.append(f"        {lhs:<{max_lhs_len}} => {rhs}{sep}{cmt_str}")

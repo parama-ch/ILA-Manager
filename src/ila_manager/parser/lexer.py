@@ -24,6 +24,11 @@ def strip_comments_vhdl(text: str) -> str:
             i += 1
             continue
 
+        if i + 2 < n and text[i : i + 3] == "'\"'":
+            out.append("'\"'")
+            i += 3
+            continue
+
         if text[i] == '"':
             in_string = True
             out.append('"')

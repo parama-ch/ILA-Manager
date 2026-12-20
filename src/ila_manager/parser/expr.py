@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import re
 from typing import Dict, List, Optional, Tuple
 
@@ -140,10 +139,13 @@ def parse_literal(val_str: str) -> Optional[int]:
 class ExprParser:
     """Recursive-descent parser for arithmetic expressions."""
 
+    MAX_DEPTH = 64
+
     def __init__(self, tokens: List[Tuple[str, str]], symbols: Dict[str, int]):
         self.tokens = tokens
         self.symbols = {k.lower(): v for k, v in symbols.items()}
         self.pos = 0
+        self._depth = 0
 
     def peek(self) -> Optional[Tuple[str, str]]:
         if self.pos < len(self.tokens):
@@ -166,7 +168,14 @@ class ExprParser:
         return val
 
     def parse_expr(self) -> Optional[int]:
-        return self.parse_additive()
+        self._depth += 1
+        if self._depth > self.MAX_DEPTH:
+            self._depth -= 1
+            return None
+        try:
+            return self.parse_additive()
+        finally:
+            self._depth -= 1
 
     def parse_additive(self) -> Optional[int]:
         left = self.parse_multiplicative()
@@ -217,30 +226,49 @@ class ExprParser:
         return left
 
     def parse_power(self) -> Optional[int]:
-        left = self.parse_unary()
-        if left is None:
+        base = self.parse_unary()
+        if base is None:
             return None
 
-        tok = self.peek()
-        if tok and tok[0] == TOKEN_OP and tok[1] == "**":
-            self.consume()
-            right = self.parse_power()
-            if right is None:
-                return None
-            return left**right
+        bases = [base]
+        while True:
+            tok = self.peek()
+            if tok and tok[0] == TOKEN_OP and tok[1] == "**":
+                self.consume()
+                nxt = self.parse_unary()
+                if nxt is None:
+                    return None
+                bases.append(nxt)
+            else:
+                break
 
-        return left
+        result = bases.pop()
+        while bases:
+            left = bases.pop()
+            right = result
+            if right < 0:
+                return None
+            if abs(left) > 1 and (right > 1024 or left.bit_length() * right > 4096):
+                return None
+            result = left**right
+
+        return result
 
     def parse_unary(self) -> Optional[int]:
-        tok = self.peek()
-        if tok and tok[0] == TOKEN_OP and tok[1] in ("+", "-"):
-            self.consume()
-            val = self.parse_unary()
-            if val is None:
-                return None
-            return val if tok[1] == "+" else -val
+        sign = 1
+        while True:
+            tok = self.peek()
+            if tok and tok[0] == TOKEN_OP and tok[1] in ("+", "-"):
+                self.consume()
+                if tok[1] == "-":
+                    sign = -sign
+            else:
+                break
 
-        return self.parse_primary()
+        val = self.parse_primary()
+        if val is None:
+            return None
+        return val if sign == 1 else -val
 
     def parse_primary(self) -> Optional[int]:
         tok = self.peek()
@@ -265,8 +293,8 @@ class ExprParser:
                     return None
                 if name.lower() in ("$clog2", "clog2"):
                     if arg <= 1:
-                        return 1
-                    return math.ceil(math.log2(arg))
+                        return 0
+                    return (arg - 1).bit_length()
                 return None
 
             # Variable / symbol lookup

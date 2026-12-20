@@ -272,7 +272,9 @@ class VhdlParser:
                         unit_constants.update(pkg.constants)
 
                 if ent_info:
-                    unit_constants.update(ent_info.get("generics", {}))
+                    unit_constants.update(
+                        ent_info.get("declared_generics", ent_info.get("generics", {}))
+                    )
                     unit_signals.extend(ent_info.get("ports", []))
 
                 # Architecture local types and constants: populate only from imported packages
@@ -375,6 +377,7 @@ class VhdlParser:
                     if pkg:
                         generics.update(pkg.constants)
 
+            declared_generics: Dict[str, int] = {}
             gen_block = self._extract_paren_block(body, "generic")
             if gen_block:
                 gen_decls = split_declarations(gen_block)
@@ -394,6 +397,7 @@ class VhdlParser:
                         for name in names:
                             if val is not None:
                                 generics[name.lower()] = val
+                                declared_generics[name.lower()] = val
 
             visible_types: Dict[str, TypeNode] = dict(self.types)
             if reg:
@@ -415,7 +419,7 @@ class VhdlParser:
                     if m_p:
                         names = [n.strip() for n in m_p.group(1).split(",") if n.strip()]
                         mode = m_p.group(2).lower()
-                        type_str = m_p.group(3).strip()
+                        type_str = m_p.group(3).split(":=", 1)[0].strip()
 
                         kind = "port_inout" if mode == "inout" else (f"port_{mode}" if mode in ("in", "out") else "port_out")
                         type_node = self._parse_type(
@@ -439,6 +443,7 @@ class VhdlParser:
 
             entities[ent_name] = {
                 "generics": generics,
+                "declared_generics": declared_generics,
                 "ports": ports,
                 "use_clauses": local_uses,
             }
@@ -695,7 +700,13 @@ class VhdlParser:
         self, range_str: str, constants: Dict[str, int]
     ) -> Tuple[Optional[int], Optional[int], bool, Optional[str]]:
         """Parse VHDL range expression: '<left> downto <right>' or '<left> to <right>'."""
-        m_downto = re.search(r"(.+?)\s+downto\s+(.+)", range_str, re.IGNORECASE)
+        cleaned = re.sub(
+            r"^\s*[a-zA-Z_][a-zA-Z0-9_]*\s+range\s+",
+            "",
+            range_str.strip(),
+            flags=re.IGNORECASE,
+        )
+        m_downto = re.search(r"(.+?)\s+downto\s+(.+)", cleaned, re.IGNORECASE)
         if m_downto:
             l_expr = m_downto.group(1).strip()
             r_expr = m_downto.group(2).strip()
@@ -703,7 +714,7 @@ class VhdlParser:
             right = evaluate_expression(r_expr, constants)
             return left, right, False, range_str
 
-        m_to = re.search(r"(.+?)\s+to\s+(.+)", range_str, re.IGNORECASE)
+        m_to = re.search(r"(.+?)\s+to\s+(.+)", cleaned, re.IGNORECASE)
         if m_to:
             l_expr = m_to.group(1).strip()
             r_expr = m_to.group(2).strip()

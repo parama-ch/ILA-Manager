@@ -24,7 +24,7 @@ def generate_verilog(
         port_name = f"probe{idx}"
         if not probe.mapping:
             port_associations.append(
-                (f"/* .{port_name}", "<unmapped> */", "Unmapped probe")
+                (f"/* .{port_name}", "<unmapped>", "Unmapped probe")
             )
             continue
 
@@ -46,15 +46,14 @@ def generate_verilog(
     lines.append("")
     lines.append(f"{ip_name} {inst_name} (")
 
-    max_port_len = max(len(p) for p, _, _ in port_associations) if port_associations else 6
-    total = len(port_associations)
+    max_port_len = max((len(p) for p, _, _ in port_associations if not p.startswith("/*")), default=6)
+    last_active_idx = max((idx for idx, (p, _, _) in enumerate(port_associations) if not p.startswith("/*")), default=-1)
 
     for i, (p, expr, cmt) in enumerate(port_associations):
-        is_last = (i == total - 1)
-        sep = "" if is_last else ","
+        sep = "" if i >= last_active_idx else ","
 
         if p.startswith("/*"):
-            lines.append(f"    {p}({expr}){sep}")
+            lines.append(f"    {p}({expr}) */")
         else:
             cmt_str = f"  // {cmt}" if cmt else ""
             lines.append(f"    .{p:<{max_port_len}} ({expr}){sep}{cmt_str}")

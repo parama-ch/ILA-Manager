@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -17,6 +19,21 @@ from ila_manager.importers import import_from_hdl, import_from_tcl
 from ila_manager.models import Ila, Project, Signal
 from ila_manager.parser import parse_verilog, parse_vhdl_multi
 from ila_manager.project_io import load_project, save_project
+
+
+def _resolve_under_root(path_str: str) -> Path:
+    """Resolve path_str under ILA_MANAGER_ROOT when set; no-op when unset."""
+    root_env = os.environ.get("ILA_MANAGER_ROOT")
+    p = Path(path_str)
+    if not root_env:
+        return p
+    root = Path(root_env).resolve()
+    try:
+        resolved = (p if p.is_absolute() else root / p).resolve()
+        resolved.relative_to(root)
+    except (ValueError, RuntimeError):
+        raise HTTPException(status_code=403, detail="Path outside allowed root")
+    return resolved
 
 app = FastAPI(
     title="ILA Manager API",
@@ -87,7 +104,7 @@ async def api_parse_hdl(req: ParseRequest) -> Dict[str, Any]:
     # 1. Parse from on-disk paths
     if req.paths:
         for path_str in req.paths:
-            p = Path(path_str)
+            p = _resolve_under_root(path_str)
             if not p.is_file():
                 continue
             try:
@@ -175,6 +192,7 @@ async def api_diff(req: DiffRequest) -> List[Dict[str, Any]]:
 @app.post("/api/project/save")
 async def api_save_project(req: SaveProjectRequest) -> Dict[str, str]:
     """Save a project to a .ilaproj JSON file."""
+    target_path = str(_resolve_under_root(req.file_path))
     try:
         project = Project.from_dict(req.project)
         sig_map = None
@@ -183,7 +201,7 @@ async def api_save_project(req: SaveProjectRequest) -> Dict[str, str]:
                 u: [Signal.from_dict(s) for s in slist]
                 for u, slist in req.signals_by_unit.items()
             }
-        save_project(project, req.file_path, signals_by_unit=sig_map)
+        save_project(project, target_path, signals_by_unit=sig_map)
         return {"status": "ok", "message": f"Saved project to {req.file_path}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -192,8 +210,9 @@ async def api_save_project(req: SaveProjectRequest) -> Dict[str, str]:
 @app.post("/api/project/load")
 async def api_load_project(req: LoadProjectRequest) -> Dict[str, Any]:
     """Load a .ilaproj file and check for missing files."""
+    target_path = str(_resolve_under_root(req.file_path))
     try:
-        project, missing_files = load_project(req.file_path)
+        project, missing_files = load_project(target_path)
         return {
             "project": project.to_dict(),
             "missing_files": missing_files,
@@ -205,9 +224,9 @@ async def api_load_project(req: LoadProjectRequest) -> Dict[str, Any]:
 @app.get("/api/fs/list")
 async def api_fs_list(path: str = Query(".")) -> Dict[str, Any]:
     """List directory contents for the in-app file browser."""
-    target = Path(path).resolve()
+    target = _resolve_under_root(path).resolve()
     if not target.exists() or not target.is_dir():
-        target = Path(".").resolve()
+        target = _resolve_under_root(".").resolve()
 
     items = []
     try:
@@ -238,6 +257,8 @@ async def api_fs_list(path: str = Query(".")) -> Dict[str, Any]:
 @app.get("/api/i18n/{lang}")
 async def api_i18n(lang: str) -> Dict[str, Any]:
     """Return translation dictionary for 'en' or 'th'."""
+    if not re.fullmatch(r"[a-z]{2}", lang):
+        raise HTTPException(status_code=404, detail="Unsupported language")
     i18n_file = WEB_DIR / "i18n" / f"{lang}.json"
     if not i18n_file.exists():
         i18n_file = WEB_DIR / "i18n" / "en.json"

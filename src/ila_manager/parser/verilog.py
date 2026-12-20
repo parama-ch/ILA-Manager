@@ -75,15 +75,70 @@ class VerilogParser:
 
     def _parse_parameters(self, text: str, params: Dict[str, int]) -> None:
         """Extract parameter and localparam defaults into params dict."""
-        param_pattern = re.compile(
-            r"\b(?:parameter|localparam)\s*(?:\[.*?\])?\s*([a-zA-Z0-9_]+)\s*=\s*([^,;)]+)",
-        )
-        for m in param_pattern.finditer(text):
-            p_name = m.group(1)
-            p_expr = m.group(2).strip()
-            val = evaluate_expression(p_expr, params)
-            if val is not None:
-                params[p_name] = val
+        kw_pattern = re.compile(r"\b(?:parameter|localparam)\b")
+        pos = 0
+        n = len(text)
+        while pos < n:
+            m = kw_pattern.search(text, pos)
+            if not m:
+                break
+            i = m.end()
+            depth = 0
+            in_string = False
+            chunks = []
+            curr = []
+            while i < n:
+                ch = text[i]
+                if in_string:
+                    curr.append(ch)
+                    if ch == "\\" and i + 1 < n:
+                        curr.append(text[i + 1])
+                        i += 2
+                        continue
+                    if ch == '"':
+                        in_string = False
+                    i += 1
+                    continue
+                if ch == '"':
+                    in_string = True
+                    curr.append(ch)
+                    i += 1
+                    continue
+                if ch in "([{":
+                    depth += 1
+                    curr.append(ch)
+                elif ch in ")]}":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                    curr.append(ch)
+                elif ch == ";" and depth == 0:
+                    i += 1
+                    break
+                elif ch == "," and depth == 0:
+                    chunks.append("".join(curr).strip())
+                    curr = []
+                    i += 1
+                    continue
+                else:
+                    curr.append(ch)
+                i += 1
+            if curr:
+                chunks.append("".join(curr).strip())
+            pos = i
+            for chunk in chunks:
+                chunk = re.sub(r"^\s*(?:parameter|localparam)\b", "", chunk).strip()
+                m_assign = re.match(
+                    r"^(?:(?:integer|int|logic|reg|bit|signed|unsigned)\b\s*|\[[^\]]*\]\s*)*([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$",
+                    chunk,
+                    re.DOTALL,
+                )
+                if m_assign:
+                    p_name = m_assign.group(1)
+                    p_expr = m_assign.group(2).strip()
+                    val = evaluate_expression(p_expr, params)
+                    if val is not None:
+                        params[p_name] = val
 
     def _parse_range(
         self, range_str: str, params: Dict[str, int]
