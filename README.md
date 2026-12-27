@@ -1,7 +1,7 @@
 # ILA Manager 🔍
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![AMD Vivado](https://img.shields.io/badge/EDA-AMD%20Vivado-red.svg)](https://www.xilinx.com/products/design-tools/vivado.html)
 [![CI](https://github.com/parama-ch/ILA-Manager/actions/workflows/ci.yml/badge.svg)](https://github.com/parama-ch/ILA-Manager/actions)
 
@@ -58,7 +58,7 @@ It eliminates manual, error-prone probe index bookkeeping in Vivado by letting F
 ## Installation
 
 ### Prerequisites
-- Python 3.9 or higher.
+- Python 3.10 or higher.
 
 ### Install via pip / pipx
 ```bash
@@ -88,10 +88,18 @@ ila-manager
 ```
 This starts the local server at `http://127.0.0.1:8765` and automatically opens your default browser.
 
-To specify a port or disable browser auto-open:
+To specify a port, disable browser auto-open, or run in sandboxed/stateless mode for hosted deployments:
 ```bash
 ila-manager --port 9000 --no-browser
+
+# Hosted / sandboxed mode (disables server-side filesystem endpoints)
+ila-manager --host 0.0.0.0 --stateless --no-browser
+
+# Or confine disk access to a dedicated folder
+ILA_MANAGER_ROOT=/path/to/sandbox ila-manager --host 0.0.0.0 --no-browser
 ```
+
+> **Security Note:** By default, the server binds strictly to loopback (`127.0.0.1`) and enforces same-origin `Host`/`Origin` checks. Binding to a non-loopback address fails closed unless either `ILA_MANAGER_ROOT` or `--stateless` (`ILA_MANAGER_STATELESS=1`) is set.
 
 ### 2. Workflow in the GUI
 1. **Drop Sources**: Drag your Verilog / VHDL files into the left panel (or browse local directories).
@@ -111,7 +119,7 @@ ila-manager --port 9000 --no-browser
 You can also generate scripts directly from the command line:
 ```bash
 # Generate TCL and VHDL snippets from a saved project
-ila-manager generate examples/demo.ilaproj --ila ila_0 --out build/
+ila-manager generate examples/demo_project.ilaproj --ila ila_uart_rx --out build/
 ```
 
 ---
