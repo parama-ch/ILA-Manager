@@ -112,11 +112,16 @@
               <option value="16384">16384</option>
               <option value="32768">32768</option>
               <option value="65536">65536</option>
+              <option value="131072">131072</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label for="opt-same-mu-cnt" data-i18n="mu_count">Comparators:</label>
+            <input type="number" id="opt-same-mu-cnt" min="1" max="16" value="1">
           </div>
           <div class="form-group" style="grid-column: span 2;">
             <label data-i18n="trigger_mode">Trigger Match Units:</label>
-            <div style="display: flex; gap: 14px; margin-top: 4px;">
+            <div style="display: flex; gap: 14px; margin-top: 4px; flex-wrap: wrap;">
               <label class="checkbox-group">
                 <input type="radio" name="opt-mu-mode" id="opt-mu-same" value="same" checked>
                 <span data-i18n="same_mu">Same count for all</span>
@@ -126,6 +131,16 @@
                 <span data-i18n="individual_mu">Individual per probe</span>
               </label>
             </div>
+          </div>
+          <div class="options-extra-row" style="grid-column: 1 / -1;">
+            <label class="checkbox-group">
+              <input type="checkbox" id="opt-strg-qual">
+              <span data-i18n="storage_qual">Enable Storage Qualification</span>
+            </label>
+            <label class="checkbox-group">
+              <input type="checkbox" id="opt-run-ooc" checked>
+              <span data-i18n="run_ooc">Generate OOC Synthesis Run</span>
+            </label>
           </div>
         </div>
 
@@ -181,6 +196,65 @@
     </div>
   </div>
 
+  <!-- Modal: Import Existing ILA -->
+  <div class="modal-overlay hidden" id="modal-import">
+    <div class="modal-box" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 data-i18n="import_modal_title">Import Existing ILA</h3>
+        <button class="icon-btn close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="import-code-input" data-i18n="import_modal_desc">Paste HDL instantiation (VHDL/Verilog) or Vivado TCL script:</label>
+          <textarea id="import-code-input" class="modal-textarea" rows="10" placeholder="set ila_name &quot;ila_0&quot;&#10;create_ip -name ila ..."></textarea>
+        </div>
+        <div class="file-upload-row">
+          <label class="btn btn-sm" for="import-file-input" data-i18n="import_choose_file">Choose File (.tcl, .vhd, .v, .sv)</label>
+          <input type="file" id="import-file-input" accept=".tcl,.vhd,.vhdl,.v,.sv" style="display: none;">
+        </div>
+        <div class="inline-error hidden" id="import-error" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn close-modal" data-i18n="cancel">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-import" data-i18n="import_confirm">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Save / Open Project -->
+  <div class="modal-overlay hidden" id="modal-project">
+    <div class="modal-box" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 id="project-modal-title" data-i18n="save_project">Save Project</h3>
+        <button class="icon-btn close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="project-path-input" data-i18n="project_path_label">Server Project Path (.ilaproj):</label>
+          <input type="text" id="project-path-input" value="my_ila_project.ilaproj" placeholder="my_ila_project.ilaproj">
+        </div>
+        <div class="file-upload-row">
+          <button class="btn btn-sm" type="button" id="btn-fs-browse-toggle" data-i18n="browse_server_folder">Browse Server Folder</button>
+          <button class="btn btn-sm hidden" type="button" id="btn-project-download" data-i18n="download_ilaproj">Download .ilaproj</button>
+          <label class="btn btn-sm hidden" id="lbl-project-upload" for="project-file-input" data-i18n="upload_ilaproj">Upload .ilaproj</label>
+          <input type="file" id="project-file-input" accept=".ilaproj,.json" style="display: none;">
+        </div>
+        <div id="fs-browser-container" class="hidden">
+          <div class="fs-browser-header">
+            <button class="btn btn-sm" type="button" id="btn-fs-parent">⬆ ..</button>
+            <span id="fs-current-path" class="fs-current-path"></span>
+          </div>
+          <div id="fs-browser-list" class="fs-browser-list"></div>
+        </div>
+        <div class="inline-error hidden" id="project-error" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn close-modal" data-i18n="cancel">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-project" data-i18n="save_project">Save Project</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Swap Probes -->
   <div class="modal-overlay hidden" id="modal-swap">
     <div class="modal-box">
@@ -219,7 +293,7 @@
           <input type="number" id="slice-input-idx" min="0" placeholder="e.g. 0">
         </div>
         <div class="form-group" id="group-record-field">
-          <label for="slice-select-field">Record Field:</label>
+          <label for="slice-select-field" data-i18n="slice_record_field">Record Field:</label>
           <select id="slice-select-field"></select>
         </div>
         <div class="form-group" id="group-bit-range">

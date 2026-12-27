@@ -65,5 +65,19 @@
   "probes_warn_title": "Unresolved Probe Types Defaulted to 1-Bit",
   "probes_warn_desc": "The following probe(s) have unresolved types and were defaulted to 1-bit: {probes}. Verify actual bus width in the table or upload the package VHDL file.",
   "code_warn_desc": "Warning: 1 or more probes have unresolved types and were defaulted to 1-bit. Synthesis may fail if actual bus widths differ.",
-  "slice_width": "Resulting Bit Width (override):"
+  "slice_width": "Resulting Bit Width (override):",
+  "slice_record_field": "Record Field:",
+  "import_modal_title": "Import Existing ILA",
+  "import_modal_desc": "Paste HDL instantiation (VHDL/Verilog) or Vivado TCL script:",
+  "import_choose_file": "Choose File (.tcl, .vhd, .v, .sv)",
+  "import_confirm": "Import",
+  "import_empty_error": "Please paste HDL or TCL content before importing.",
+  "import_not_found": "No ILA instance found in the provided HDL snippet.",
+  "project_path_label": "Server Project Path (.ilaproj):",
+  "browse_server_folder": "Browse Server Folder",
+  "download_ilaproj": "Download .ilaproj",
+  "upload_ilaproj": "Upload .ilaproj",
+  "no_hdl_loaded": "-- No HDL loaded --",
+  "no_signals_match": "No signals match filter",
+  "no_probes_empty": "No probes configured. Drag signals here or click + Add Probe."
 }

@@ -85,7 +85,7 @@ ila-manager
 **ILA Manager จึงกำหนดค่าเริ่มต้นไว้ที่ 4 ชั้น (Stages = 4)** เพื่อเพิ่ม Flip-Flop Retiming ให้การปิด Timing ใน Vivado ทำได้อย่างราบรื่น
 
 ### Sample Depth และ Trigger Match Units
-- **Sample Depth**: เลือกขนาดความลึกของหน่วยความจำบันทึกสัญญาณได้ตั้งแต่ 1024 ถึง 65536 ตัวอย่าง
+- **Sample Depth**: เลือกขนาดความลึกของหน่วยความจำบันทึกสัญญาณได้ตั้งแต่ 1024 ถึง 131072 ตัวอย่าง
 - **Trigger Match Units**:
   - *Same count for all*: กำหนดให้ทุกพอร์ตมีจำนวนตัวเปรียบเทียบเงื่อนไขทริกเกอร์เท่ากัน
   - *Individual per probe*: กำหนดจำนวนตัวเปรียบเทียบเงื่อนไขแยกอิสระในแต่ละพอร์ตได้ (1 ถึง 16 ชุด)
@@ -122,7 +122,7 @@ ila-manager
 ## 9. การใช้งานผ่าน Command Line (CLI)
 สร้างสคริปต์อัตโนมัติจากไฟล์โปรเจกต์:
 ```bash
-ila-manager generate my_project.ilaproj --ila ila_0 --out ./build
+ila-manager generate examples/demo_project.ilaproj --ila ila_uart_rx --out ./build
 ```
 แกะสัญญาณจากไฟล์ HDL เพื่อดูเป็น JSON:
 ```bash

@@ -65,5 +65,19 @@
   "probes_warn_title": "ตรวจพบพอร์ตที่ไม่ทราบชนิดข้อมูลและถูกตั้งค่าเริ่มต้นเป็น 1 บิต",
   "probes_warn_desc": "Probe ต่อไปนี้ไม่ทราบชนิดข้อมูลและถูกตั้งค่าเป็น 1 บิต: {probes} กรุณาตรวจสอบขนาดบิตในตารางหรืออัปโหลดไฟล์ Package VHDL",
   "code_warn_desc": "คำเตือน: มี Probe ที่ไม่ทราบชนิดข้อมูลและถูกสร้างเป็น 1 บิต อาจเกิดข้อผิดพลาดในการสังเคราะห์วงจร (Synthesis) หากขนาดบิตจริงไม่ตรงกัน",
-  "slice_width": "กำหนดขนาดบิตผลลัพธ์ (ระบุเอง):"
+  "slice_width": "กำหนดขนาดบิตผลลัพธ์ (ระบุเอง):",
+  "slice_record_field": "ฟิลด์ใน Record:",
+  "import_modal_title": "นำเข้า ILA เดิม",
+  "import_modal_desc": "วางโค้ด HDL instantiation (VHDL/Verilog) หรือสคริปต์ Vivado TCL:",
+  "import_choose_file": "เลือกไฟล์ (.tcl, .vhd, .v, .sv)",
+  "import_confirm": "นำเข้า",
+  "import_empty_error": "กรุณาวางโค้ด HDL หรือ TCL ก่อนกดนำเข้า",
+  "import_not_found": "ไม่พบ ILA instance ในโค้ด HDL ที่ระบุ",
+  "project_path_label": "เส้นทางไฟล์โปรเจกต์บนเซิร์ฟเวอร์ (.ilaproj):",
+  "browse_server_folder": "เรียกดูโฟลเดอร์บนเซิร์ฟเวอร์",
+  "download_ilaproj": "ดาวน์โหลด .ilaproj",
+  "upload_ilaproj": "อัปโหลด .ilaproj",
+  "no_hdl_loaded": "-- ยังไม่ได้โหลดไฟล์ HDL --",
+  "no_signals_match": "ไม่พบสัญญาณที่ตรงกับตัวกรอง",
+  "no_probes_empty": "ยังไม่ได้ตั้งค่า Probe ลากสัญญาณมาวางที่นี่ หรือกดปุ่ม + เพิ่ม Probe เปล่า"
 }

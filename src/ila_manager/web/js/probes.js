@@ -72,9 +72,18 @@ export function renderProbes() {
 
   if (!ila || ila.probes.length === 0) {
     if (banner) banner.classList.add("hidden");
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">
-      No probes configured. Drag signals here or click <b>+ Add Probe</b>.
-    </td></tr>`;
+    const trEmpty = document.createElement("tr");
+    const tdEmpty = document.createElement("td");
+    tdEmpty.colSpan = 6;
+    tdEmpty.style.textAlign = "center";
+    tdEmpty.style.color = "var(--text-muted)";
+    tdEmpty.style.padding = "30px";
+    tdEmpty.textContent = t(
+      "no_probes_empty",
+      "No probes configured. Drag signals here or click + Add Probe."
+    );
+    trEmpty.appendChild(tdEmpty);
+    tbody.appendChild(trEmpty);
     return;
   }
 
@@ -205,11 +214,18 @@ export function renderProbes() {
     const tdType = document.createElement("td");
     const typeSelect = document.createElement("select");
     typeSelect.style.width = "100%";
-    typeSelect.innerHTML = `
-      <option value="DATA_AND_TRIGGER" ${probe.probe_type === "DATA_AND_TRIGGER" ? "selected" : ""}>Data & Trigger</option>
-      <option value="DATA" ${probe.probe_type === "DATA" ? "selected" : ""}>Data Only</option>
-      <option value="TRIGGER" ${probe.probe_type === "TRIGGER" ? "selected" : ""}>Trigger Only</option>
-    `;
+    const typeChoices = [
+      ["DATA_AND_TRIGGER", t("type_data_trigger", "Data and Trigger")],
+      ["DATA", t("type_data", "Data Only")],
+      ["TRIGGER", t("type_trigger", "Trigger Only")],
+    ];
+    for (const [val, label] of typeChoices) {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = label;
+      if (probe.probe_type === val) opt.selected = true;
+      typeSelect.appendChild(opt);
+    }
     typeSelect.addEventListener("change", (e) => {
       probe.probe_type = e.target.value;
       state.notify();
@@ -377,6 +393,31 @@ export function openSliceModal(signal, probeIndex = null) {
   // Manual width override group
   if (grpWidth) {
     grpWidth.style.display = "flex";
+  }
+
+  // Pre-fill existing mapping when editing an existing probe
+  if (probeIndex !== null) {
+    const ila = state.getCurrentIla();
+    const existingProbe = ila && ila.probes ? ila.probes[probeIndex] : null;
+    if (existingProbe) {
+      if (existingProbe.mapping && Array.isArray(existingProbe.mapping.path)) {
+        for (const step of existingProbe.mapping.path) {
+          if (step.step === "index" && idxInput) {
+            idxInput.value = step.index;
+          } else if (step.step === "field" && selField) {
+            selField.value = step.field;
+          } else if (step.step === "range" && rangeInput) {
+            const dir = step.ascending ? "to" : "downto";
+            rangeInput.value = `${step.left} ${dir} ${step.right}`;
+          } else if (step.step === "bit" && rangeInput) {
+            rangeInput.value = `${step.bit}`;
+          }
+        }
+      }
+      if (widthInput && existingProbe.width) {
+        widthInput.value = existingProbe.width;
+      }
+    }
   }
 
   modal.classList.remove("hidden");

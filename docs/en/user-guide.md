@@ -85,7 +85,7 @@ In Vivado IP customization, `C_INPUT_PIPE_STAGES` defaults to 1. In high-speed F
 **ILA Manager sets the default to 4 pipeline stages**, inserting flip-flop retiming registers to guarantee clean timing closure.
 
 ### Sample Depth & Trigger Comparators
-- **Sample Depth**: Choose from 1024 up to 65536 samples.
+- **Sample Depth**: Choose from 1024 up to 131072 samples.
 - **Trigger Match Units**:
   - *Same count for all*: Sets `ALL_PROBE_SAME_MU = true` with a uniform comparator count.
   - *Individual per probe*: Enables custom match units (1 to 16) per individual probe.
@@ -122,7 +122,7 @@ In Vivado IP customization, `C_INPUT_PIPE_STAGES` defaults to 1. In high-speed F
 ## 9. Headless CLI Operations
 Generate scripts directly from Makefiles or CI:
 ```bash
-ila-manager generate my_project.ilaproj --ila ila_0 --out ./build
+ila-manager generate examples/demo_project.ilaproj --ila ila_uart_rx --out ./build
 ```
 Extract signals from any HDL file to JSON:
 ```bash

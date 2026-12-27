@@ -57,7 +57,7 @@
 ## การติดตั้ง (Installation)
 
 ### ข้อกำหนดเบื้องต้น
-- Python 3.9 ขึ้นไป
+- Python 3.10 ขึ้นไป
 
 ### ติดตั้งผ่าน pip หรือ pipx
 ```bash
@@ -87,10 +87,18 @@ ila-manager
 ```
 คำสั่งนี้จะเริ่มทำงาน local web server ที่ `http://127.0.0.1:8765` และเปิดเว็บเบราว์เซอร์เริ่มต้นของคุณขึ้นมาโดยอัตโนมัติ
 
-หากต้องการกำหนดพอร์ตเองหรือไม่ต้องการให้เปิดเบราว์เซอร์อัตโนมัติ:
+หากต้องการกำหนดพอร์ตเอง ไม่ต้องการเปิดเบราว์เซอร์อัตโนมัติ หรือรันในโหมด stateless/sandbox:
 ```bash
 ila-manager --port 9000 --no-browser
+
+# โหมด Hosted / Stateless (ปิด endpoint อ่านเขียนไฟล์บนเซิร์ฟเวอร์)
+ila-manager --host 0.0.0.0 --stateless --no-browser
+
+# หรือจำกัดสิทธิ์ไฟล์ให้อยู่เฉพาะในโฟลเดอร์ที่กำหนด
+ILA_MANAGER_ROOT=/path/to/sandbox ila-manager --host 0.0.0.0 --no-browser
 ```
+
+> **หมายเหตุด้านความปลอดภัย:** โดยค่าเริ่มต้นเซิร์ฟเวอร์จะ bind เฉพาะ `127.0.0.1` และตรวจสอบ `Host`/`Origin` แบบ same-origin หากต้องการ bind นอก loopback ต้องกำหนด `ILA_MANAGER_ROOT` หรือใช้ `--stateless` (`ILA_MANAGER_STATELESS=1`) เท่านั้น
 
 ### 2. ขั้นตอนการทำงานใน GUI
 1. **วางไฟล์ต้นฉบับ (Drop Sources)**: ลากไฟล์ Verilog หรือ VHDL มาวางในแผงซ้าย (หรือใช้ปุ่มเปิดไฟล์ในเครื่อง)
@@ -109,7 +117,7 @@ ila-manager --port 9000 --no-browser
 ### 3. โหมด CLI แบบ Headless (สำหรับการเขียนสคริปต์อัตโนมัติ)
 คุณสามารถสั่งสร้างสคริปต์จากไฟล์โปรเจกต์ผ่าน command line ได้โดยไม่ต้องเปิดหน้าต่าง GUI:
 ```bash
-ila-manager generate examples/demo.ilaproj --ila ila_0 --out build/
+ila-manager generate examples/demo_project.ilaproj --ila ila_uart_rx --out build/
 ```
 
 ---

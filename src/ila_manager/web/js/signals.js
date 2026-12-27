@@ -42,7 +42,10 @@ export function updateUnitSelector() {
 
   const units = Object.keys(state.signalsByUnit);
   if (units.length === 0) {
-    unitSelect.innerHTML = '<option value="">-- No HDL loaded --</option>';
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = t("no_hdl_loaded", "-- No HDL loaded --");
+    unitSelect.appendChild(opt);
     state.currentUnit = "";
     renderSignals();
     return;
@@ -85,9 +88,22 @@ export function renderSignals() {
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 20px;">No signals match filter</div>';
+    const emptyEl = document.createElement("div");
+    emptyEl.style.fontSize = "12px";
+    emptyEl.style.color = "var(--text-muted)";
+    emptyEl.style.textAlign = "center";
+    emptyEl.style.padding = "20px";
+    emptyEl.textContent = t("no_signals_match", "No signals match filter");
+    container.appendChild(emptyEl);
     return;
   }
+
+  const kindBadgeMap = {
+    port_in: { cls: "badge-in", label: "in" },
+    port_out: { cls: "badge-out", label: "out" },
+    port_inout: { cls: "badge-inout", label: "inout" },
+    signal: { cls: "badge-sig", label: "sig" },
+  };
 
   filtered.forEach((sig) => {
     const isUnknown = !sig.type || sig.type.kind === "unknown" || sig.width === null || sig.is_unknown;
@@ -112,9 +128,10 @@ export function renderSignals() {
     info.className = "signal-info";
 
     // Kind badge
+    const mappedBadge = kindBadgeMap[sig.kind] || { cls: "badge-sig", label: "sig" };
     const badge = document.createElement("span");
-    badge.className = `badge badge-${sig.kind.replace("port_", "")}`;
-    badge.textContent = sig.kind.replace("port_", "");
+    badge.className = `badge ${mappedBadge.cls}`;
+    badge.textContent = mappedBadge.label;
     info.appendChild(badge);
 
     // Name
