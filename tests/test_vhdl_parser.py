@@ -115,3 +115,54 @@ def test_parse_vhdl_ports_and_signals():
     assert "flag_b" in sig_map
     assert sig_map["flag_a"].type.computed_width() == 1
     assert sig_map["flag_b"].type.computed_width() == 1
+
+
+def test_parse_vhdl_with_helper_function_and_signed_integers():
+    sample = """
+    library ieee;
+    use ieee.std_logic_1164.all;
+
+    entity helper_ent is
+        port (
+            clk : in std_logic
+        );
+    end entity helper_ent;
+
+    architecture rtl of helper_ent is
+        function fwd_decl(x : integer) return integer;
+
+        function helper_fn(a : integer; b : integer) return integer is
+            variable tmp : integer;
+        begin
+            if a > b then
+                tmp := a;
+            else
+                tmp := b;
+            end if;
+            return tmp;
+        end function helper_fn;
+
+        procedure helper_proc(signal s : out std_logic) is
+        begin
+            s <= '0';
+        end helper_proc;
+
+        signal after_fn_sig : std_logic_vector(7 downto 0);
+        signal plain_int    : integer;
+        signal nat_sig      : natural;
+        signal pos_sig      : positive;
+        signal neg_int      : integer range -100 to 100;
+        signal asym_int     : integer range -128 to 127;
+    begin
+        after_fn_sig <= (others => '0');
+    end architecture rtl;
+    """
+    units = parse_vhdl(sample, filename="helper.vhd")
+    sig_map = {s.name: s for s in units["helper_ent.rtl"]}
+    assert "after_fn_sig" in sig_map
+    assert sig_map["after_fn_sig"].type.computed_width() == 8
+    assert sig_map["plain_int"].type.computed_width() == 32
+    assert sig_map["nat_sig"].type.computed_width() == 31
+    assert sig_map["pos_sig"].type.computed_width() == 31
+    assert sig_map["neg_int"].type.computed_width() == 8
+    assert sig_map["asym_int"].type.computed_width() == 8

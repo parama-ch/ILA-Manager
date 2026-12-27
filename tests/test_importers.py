@@ -73,3 +73,58 @@ def test_import_from_tcl():
     assert ila.probes[1].probe_type == "DATA"
     assert ila.probes[2].width == 32
     assert ila.probes[2].probe_type == "TRIGGER"
+
+
+def test_import_tcl_roundtrip_and_demo_file():
+    from pathlib import Path
+
+    from ila_manager.generators.tcl import generate_tcl
+    from ila_manager.models import Ila, Probe
+
+    original = Ila(
+        name="ila_roundtrip",
+        pipe_stages=4,
+        data_depth=8192,
+        strg_qual=True,
+        same_mu=False,
+        probes=[
+            Probe(index=0, width=1, probe_type="DATA_AND_TRIGGER", mu_cnt=2),
+            Probe(index=1, width=16, probe_type="DATA", mu_cnt=4),
+        ],
+    )
+    tcl_text = generate_tcl(original)
+    imported = import_from_tcl(tcl_text)
+    assert imported is not None
+    assert imported.name == "ila_roundtrip"
+    assert imported.pipe_stages == 4
+    assert imported.data_depth == 8192
+    assert imported.strg_qual is True
+    assert imported.same_mu is False
+    assert len(imported.probes) == 2
+    assert imported.probes[0].mu_cnt == 2
+    assert imported.probes[1].width == 16
+    assert imported.probes[1].mu_cnt == 4
+
+    demo_tcl = (Path(__file__).resolve().parent.parent / "examples" / "demo_ila_0.tcl").read_text(
+        encoding="utf-8"
+    )
+    demo_ila = import_from_tcl(demo_tcl)
+    assert demo_ila is not None
+    assert demo_ila.name == "ila_uart_rx"
+    assert len(demo_ila.probes) == 5
+
+
+def test_importers_reject_unbounded_probes_and_bad_ints():
+    import pytest
+
+    with pytest.raises(ValueError):
+        import_from_tcl("set_property -dict [list CONFIG.C_NUM_OF_PROBES {50000}] [get_ips ila_0]")
+
+    with pytest.raises(ValueError):
+        import_from_tcl("set_property -dict [list CONFIG.C_NUM_OF_PROBES {abc}] [get_ips ila_0]")
+
+    with pytest.raises(ValueError):
+        import_from_hdl("u_ila : entity work.ila_0 port map (clk => clk, probe2000 => x);", is_vhdl=True)
+
+    with pytest.raises(ValueError):
+        import_from_hdl("ila_0 u_ila (.clk(clk), .probe2000(x));", is_vhdl=False)

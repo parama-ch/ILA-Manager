@@ -83,3 +83,61 @@ def test_vhdl_generator_direct_entity_and_1bit_syntax():
 
     # 6. Unmapped probe commented
     assert "-- probe4" in vhdl and "<unmapped>" in vhdl
+
+
+def test_vhdl_generator_boolean_signed_and_1bit_intermediates():
+    signals = [
+        Signal(name="flag_b", kind="signal", type=TypeNode(kind="boolean", base="boolean"), line=1),
+        Signal(
+            name="int_signed",
+            kind="signal",
+            type=TypeNode(kind="integer", left=-100, right=100, base="integer range -100 to 100"),
+            line=2,
+        ),
+        Signal(
+            name="int_unconst",
+            kind="signal",
+            type=TypeNode(kind="integer", left=None, right=None, base="integer"),
+            line=3,
+        ),
+        Signal(
+            name="int_1bit",
+            kind="signal",
+            type=TypeNode(kind="integer", left=0, right=1, base="integer range 0 to 1"),
+            line=4,
+        ),
+        Signal(
+            name="enum_1bit",
+            kind="signal",
+            type=TypeNode(kind="enum", enum_literals=["OFF", "ON"], base="toggle_t"),
+            line=5,
+        ),
+    ]
+
+    ila = Ila(
+        name="ila_types",
+        probes=[
+            Probe(index=0, mapping=ProbeMapping(signal="flag_b"), width=1),
+            Probe(index=1, mapping=ProbeMapping(signal="int_signed"), width=8),
+            Probe(index=2, mapping=ProbeMapping(signal="int_unconst"), width=32),
+            Probe(index=3, mapping=ProbeMapping(signal="int_1bit"), width=1),
+            Probe(index=4, mapping=ProbeMapping(signal="enum_1bit"), width=1),
+        ],
+    )
+
+    vhdl = generate_vhdl(ila, signals=signals)
+    assert "signal ila_ila_types_p0 : std_logic;" in vhdl
+    assert "ila_ila_types_p0 <= '1' when flag_b else '0';" in vhdl
+    assert "probe0(0) => ila_ila_types_p0," in vhdl
+
+    assert "signal ila_ila_types_p1 : std_logic_vector(7 downto 0);" in vhdl
+    assert "to_signed(int_signed, 8)" in vhdl
+
+    assert "signal ila_ila_types_p2 : std_logic_vector(31 downto 0);" in vhdl
+    assert "to_signed(int_unconst, 32)" in vhdl
+
+    assert "signal ila_ila_types_p3 : std_logic_vector(0 downto 0);" in vhdl
+    assert "probe3(0) => ila_ila_types_p3(0)," in vhdl
+
+    assert "signal ila_ila_types_p4 : std_logic_vector(0 downto 0);" in vhdl
+    assert "probe4(0) => ila_ila_types_p4(0)" in vhdl

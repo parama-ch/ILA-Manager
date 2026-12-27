@@ -36,3 +36,15 @@ def test_save_and_load_project(tmp_path: Path):
     assert loaded.ilas[0].pipe_stages == 4
     assert len(loaded.ilas[0].probes) == 2
     assert loaded.ilas[0].probes[1].width == 16
+
+
+def test_save_project_preserves_relative_source_files(tmp_path: Path):
+    import json
+
+    proj_file = tmp_path / "nested" / "proj.ilaproj"
+    proj_file.parent.mkdir()
+    project = Project(version=1, source_files=["axis_pkg.vhd", "sub/top.vhd"], ilas=[])
+    save_project(project, str(proj_file))
+
+    raw = json.loads(proj_file.read_text(encoding="utf-8"))
+    assert raw["source_files"] == ["axis_pkg.vhd", "sub/top.vhd"]

@@ -36,7 +36,7 @@ def test_parse_verilog():
 
     # Ports
     assert "clk" in sig_map
-    assert sig_map["clk"].kind == "port_input"
+    assert sig_map["clk"].kind == "port_in"
     assert sig_map["clk"].type.computed_width() == 1
 
     assert "wr_data" in sig_map
@@ -46,7 +46,7 @@ def test_parse_verilog():
     assert sig_map["wr_data"].type.computed_width() == 32
 
     assert "count" in sig_map
-    assert sig_map["count"].kind == "port_output"
+    assert sig_map["count"].kind == "port_out"
     assert sig_map["count"].type.computed_width() == 4
 
     # Internal nets
@@ -66,3 +66,42 @@ def test_parse_verilog():
     assert sig_map["mem"].type.right == 15
     assert sig_map["mem"].type.element.computed_width() == 32
     assert sig_map["mem"].type.computed_width() == 16 * 32
+
+
+def test_parse_verilog_non_ansi_and_sv_edge_cases():
+    non_ansi = """
+    module legacy_mod(clk, data, io_bus);
+        input wire clk;
+        output reg [7:0] data;
+        inout wire [3:0] io_bus;
+        reg reg_flag;
+    endmodule
+    """
+    mods = parse_verilog(non_ansi, filename="legacy.v")
+    sig_map = {s.name: s for s in mods["legacy_mod"]}
+    assert "reg" not in sig_map
+    assert sig_map["clk"].kind == "port_in"
+    assert sig_map["data"].kind == "port_out"
+    assert sig_map["data"].type.computed_width() == 8
+    assert sig_map["io_bus"].kind == "port_inout"
+    assert sig_map["io_bus"].type.computed_width() == 4
+    assert sig_map["reg_flag"].kind == "signal"
+
+    sv_ansi = """
+    module sv_mod (
+        input logic signed [15:0] x, y,
+        output bit ready = 1'b0,
+        input [3:0] nibble
+    );
+    endmodule
+    """
+    sv_mods = parse_verilog(sv_ansi, filename="sv_mod.sv")
+    sv_map = {s.name: s for s in sv_mods["sv_mod"]}
+    assert sv_map["x"].kind == "port_in"
+    assert sv_map["x"].type.computed_width() == 16
+    assert sv_map["y"].kind == "port_in"
+    assert sv_map["y"].type.computed_width() == 16
+    assert sv_map["ready"].kind == "port_out"
+    assert sv_map["ready"].type.computed_width() == 1
+    assert sv_map["nibble"].kind == "port_in"
+    assert sv_map["nibble"].type.computed_width() == 4
