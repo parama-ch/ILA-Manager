@@ -10,6 +10,7 @@ let generatedOutput = {
   vhdl: "",
   verilog: "",
 };
+let genSeq = 0;
 
 export function initOutputPanel() {
   const tabBtns = document.querySelectorAll(".tab-btn");
@@ -37,6 +38,7 @@ export function initOutputPanel() {
 }
 
 export async function refreshGeneratedCode() {
+  const reqId = ++genSeq;
   const ila = state.getCurrentIla();
   const codeBanner = document.getElementById("code-warning-banner");
   if (!ila) {
@@ -57,6 +59,7 @@ export async function refreshGeneratedCode() {
 
   try {
     const res = await generateCode(ila, signals);
+    if (reqId !== genSeq) return;
     generatedOutput = res;
     renderActiveTabCode();
   } catch (e) {

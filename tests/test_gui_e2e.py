@@ -190,7 +190,9 @@ def test_gui_full_workflow(monkeypatch, tmp_path: Path):
             page.uncheck("#opt-run-ooc")
 
             page.wait_for_function(
-                "() => document.getElementById('code-output').textContent.includes('131072')"
+                "() => { const t = document.getElementById('code-output').textContent; "
+                "return t.includes('131072') && t.includes('ALL_PROBE_SAME_MU_CNT {2}') "
+                "&& t.includes('C_EN_STRG_QUAL       {1}') && !t.includes('launch_runs'); }"
             )
             tcl_text = page.locator("#code-output").text_content()
             assert "CONFIG.C_DATA_DEPTH         {131072}" in tcl_text
