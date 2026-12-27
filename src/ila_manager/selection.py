@@ -58,12 +58,20 @@ def resolve_selection(
 
         if curr_type and curr_type.kind in ("integer", "enum", "boolean"):
             needs_intermediate = True
-            intermediate_type = f"std_logic_vector({width - 1} downto 0)"
             if curr_type.kind == "integer":
-                intermediate_assign = f"std_logic_vector(to_unsigned({signal.name}, {width}))"
+                intermediate_type = f"std_logic_vector({width - 1} downto 0)"
+                is_signed = (
+                    (curr_type.left is None and curr_type.right is None and (curr_type.base or "").lower() == "integer")
+                    or (curr_type.left is not None and curr_type.left < 0)
+                    or (curr_type.right is not None and curr_type.right < 0)
+                )
+                conv_fn = "to_signed" if is_signed else "to_unsigned"
+                intermediate_assign = f"std_logic_vector({conv_fn}({signal.name}, {width}))"
             elif curr_type.kind == "boolean":
-                intermediate_assign = f"\"1\" when {signal.name} else \"0\""
+                intermediate_type = "std_logic"
+                intermediate_assign = f"'1' when {signal.name} else '0'"
             elif curr_type.kind == "enum":
+                intermediate_type = f"std_logic_vector({width - 1} downto 0)"
                 intermediate_assign = f"std_logic_vector(to_unsigned({curr_type.base}'pos({signal.name}), {width}))"
             vhdl_expr = signal.name  # generator will replace with intermediate signal name
         elif base in ("unsigned", "signed"):

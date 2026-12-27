@@ -8,10 +8,10 @@ set ila_name "ila_uart_rx"
 
 # Check if ILA IP already exists in the project; if not, create it
 if {[llength [get_ips -quiet $ila_name]] == 0} {
-    puts "INFO: [ILA-Manager] Creating IP core '$ila_name'..."
+    puts "INFO: \[ILA-Manager] Creating IP core '$ila_name'..."
     create_ip -name ila -vendor xilinx.com -library ip -module_name $ila_name
 } else {
-    puts "INFO: [ILA-Manager] Updating existing IP core '$ila_name'..."
+    puts "INFO: \[ILA-Manager] Updating existing IP core '$ila_name'..."
 }
 
 # Apply ILA core properties
@@ -30,7 +30,7 @@ set_property -dict [list \
 ] [get_ips $ila_name]
 
 # Generate output products for synthesis and implementation
-puts "INFO: [ILA-Manager] Generating target output products for '$ila_name'..."
+puts "INFO: \[ILA-Manager] Generating target output products for '$ila_name'..."
 generate_target all [get_files [get_property IP_FILE [get_ips $ila_name]]]
 
 # Launch Out-of-Context (OOC) synthesis run for the ILA IP
@@ -41,4 +41,4 @@ if {[llength [get_runs -quiet ${ila_name}_synth_1]] > 0} {
 }
 catch { launch_runs ${ila_name}_synth_1 -jobs 4 }
 
-puts "SUCCESS: [ILA-Manager] ILA core '$ila_name' configured successfully!"
+puts "SUCCESS: \[ILA-Manager] ILA core '$ila_name' configured successfully!"

@@ -176,13 +176,22 @@ class VerilogParser:
         if curr:
             raw_decls.append("".join(curr).strip())
 
+        dir_to_kind = {
+            "input": "port_in",
+            "output": "port_out",
+            "inout": "port_inout",
+        }
+        last_dir: Optional[str] = None
+        last_net = "wire"
+        last_range = ""
+
         for decl in raw_decls:
             if not decl:
                 continue
 
-            # Match direction
+            # Match explicit direction
             m_dir = re.match(
-                r"^\s*(input|output|inout)\s*(reg|wire|logic)?\s*(\[.*?\])?\s*([a-zA-Z0-9_]+)\s*(\[.*?\])?$",
+                r"^\s*(input|output|inout)(?:\s+(reg|wire|logic|bit))?(?:\s+(?:signed|unsigned))?(?:\s+|\s*(?=\[))(\[[^\]]*\])?\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(\[[^\]]*\])?(?:\s*=.*)?$",
                 decl,
             )
             if m_dir:
@@ -192,7 +201,11 @@ class VerilogParser:
                 name = m_dir.group(4)
                 unpacked_str = m_dir.group(5) or ""
 
-                kind = "port_inout" if direction == "inout" else f"port_{direction}"
+                last_dir = direction
+                last_net = net_type
+                last_range = range_str
+
+                kind = dir_to_kind[direction]
                 type_node = self._make_type(net_type, range_str, unpacked_str, params)
 
                 ports.append(
@@ -204,6 +217,29 @@ class VerilogParser:
                         file=self.filename,
                     )
                 )
+                continue
+
+            # Inherit previous direction/type/range for comma-separated ANSI ports
+            if last_dir is not None:
+                m_cont = re.match(
+                    r"^\s*(\[[^\]]*\]\s*)?([a-zA-Z_][a-zA-Z0-9_]*)\s*(\[[^\]]*\])?(?:\s*=.*)?$",
+                    decl,
+                )
+                if m_cont:
+                    range_str = (m_cont.group(1) or "").strip() or last_range
+                    name = m_cont.group(2)
+                    unpacked_str = m_cont.group(3) or ""
+                    kind = dir_to_kind[last_dir]
+                    type_node = self._make_type(last_net, range_str, unpacked_str, params)
+                    ports.append(
+                        Signal(
+                            name=name,
+                            kind=kind,
+                            type=type_node,
+                            line=base_line,
+                            file=self.filename,
+                        )
+                    )
 
         return ports
 
@@ -213,33 +249,39 @@ class VerilogParser:
         """Parse signals, wires, regs, logic, and non-ANSI ports in module body."""
         signals: List[Signal] = []
         statements = split_declarations(body)
+        dir_to_kind = {
+            "input": "port_in",
+            "output": "port_out",
+            "inout": "port_inout",
+        }
 
         for stmt in statements:
-            # Check for net or port declaration
-            # input / output / inout / wire / reg / logic / bit
+            # Check for net or port declaration (including 'output reg [7:0] data')
             m = re.match(
-                r"^\s*(input|output|inout|wire|reg|logic|bit)\s*(?:signed|unsigned)?\s*(\[.*?\])?\s*(.+)$",
+                r"^\s*(?:(input|output|inout)(?:\s+(reg|wire|logic|bit))?|(wire|reg|logic|bit))(?:\s+(?:signed|unsigned))?(?:\s+|\s*(?=\[))(\[[^\]]*\])?\s*(.+)$",
                 stmt,
             )
             if not m:
                 continue
 
-            decl_kw = m.group(1)
-            range_str = m.group(2) or ""
-            rest = m.group(3).strip()
+            port_dir = m.group(1)
+            port_net = m.group(2)
+            net_kw = m.group(3)
+            range_str = m.group(4) or ""
+            rest = m.group(5).strip()
 
-            kind = "signal"
-            if decl_kw in ("input", "output", "inout"):
-                kind = "port_inout" if decl_kw == "inout" else f"port_{decl_kw}"
-                base_type = "wire"
+            if port_dir:
+                kind = dir_to_kind[port_dir]
+                base_type = port_net or "wire"
             else:
-                base_type = decl_kw
+                kind = "signal"
+                base_type = net_kw
 
             # Split comma-separated items: a, b = 0, c[0:7]
             items = [item.strip() for item in rest.split(",") if item.strip()]
             for item in items:
                 # Strip initial assignment if present: foo = 8'h0
-                m_init = re.match(r"^([a-zA-Z0-9_]+)\s*(\[.*?\])?(?:\s*=.*)?$", item)
+                m_init = re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*)\s*(\[[^\]]*\])?(?:\s*=.*)?$", item)
                 if m_init:
                     name = m_init.group(1)
                     unpacked_str = m_init.group(2) or ""

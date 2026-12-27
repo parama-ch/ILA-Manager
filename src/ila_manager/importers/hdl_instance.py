@@ -6,6 +6,7 @@ import re
 from typing import List, Optional
 
 from ila_manager.models import (
+    MAX_PROBES,
     FieldStep,
     Ila,
     IndexStep,
@@ -166,6 +167,8 @@ def import_from_hdl(text: str, is_vhdl: bool = True) -> List[Ila]:
                 m_probe = re.search(r"(?:probe|port)\s*(\d+)", lhs, re.IGNORECASE)
                 if m_probe:
                     idx = int(m_probe.group(1))
+                    if idx >= MAX_PROBES:
+                        raise ValueError(f"Probe index {idx} exceeds maximum ({MAX_PROBES - 1})")
                     mapping = parse_expression_to_mapping(rhs)
                     probes_by_idx[idx] = Probe(
                         index=idx,
@@ -221,6 +224,8 @@ def import_from_hdl(text: str, is_vhdl: bool = True) -> List[Ila]:
                 m_probe = re.search(r"^probe(\d+)$", p_name, re.IGNORECASE)
                 if m_probe:
                     idx = int(m_probe.group(1))
+                    if idx >= MAX_PROBES:
+                        raise ValueError(f"Probe index {idx} exceeds maximum ({MAX_PROBES - 1})")
                     mapping = parse_expression_to_mapping(p_expr)
                     probes_by_idx[idx] = Probe(index=idx, mapping=mapping, width=1)
 

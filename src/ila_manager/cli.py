@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -123,6 +124,11 @@ def main() -> None:
     p_serve.add_argument("--host", default="127.0.0.1", help="Host interface to bind (default: 127.0.0.1)")
     p_serve.add_argument("--port", type=int, default=8765, help="Port to bind (default: 8765)")
     p_serve.add_argument("--no-browser", action="store_true", help="Do not automatically open default browser")
+    p_serve.add_argument(
+        "--stateless",
+        action="store_true",
+        help="Disable server filesystem endpoints (recommended for public/hosted deployments)",
+    )
 
     # Generate command
     p_gen = subparsers.add_parser("generate", help="Generate TCL and HDL port maps from a project file")
@@ -138,6 +144,11 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind")
     parser.add_argument("--port", type=int, default=8765, help="Port to bind")
     parser.add_argument("--no-browser", action="store_true", help="Do not automatically open browser")
+    parser.add_argument(
+        "--stateless",
+        action="store_true",
+        help="Disable server filesystem endpoints (recommended for public/hosted deployments)",
+    )
 
     args = parser.parse_args()
 
@@ -149,7 +160,23 @@ def main() -> None:
         # Default action: start web server
         host = args.host
         port = args.port
-        url = f"http://{host}:{port}"
+        if args.stateless:
+            os.environ["ILA_MANAGER_STATELESS"] = "1"
+
+        is_loopback = host in ("127.0.0.1", "localhost", "::1")
+        has_root = bool(os.environ.get("ILA_MANAGER_ROOT"))
+        is_stateless = os.environ.get("ILA_MANAGER_STATELESS", "").strip().lower() in ("1", "true", "yes")
+        if not is_loopback and not (has_root or is_stateless):
+            print(
+                f"ERROR: Refusing to bind to non-loopback host '{host}' "
+                "without ILA_MANAGER_ROOT or --stateless.\n"
+                "Set ILA_MANAGER_ROOT=<sandbox_dir> or pass --stateless to restrict filesystem access.",
+                file=sys.stderr,
+            )
+            sys.exit(2)
+
+        display_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        url = f"http://{display_host}:{port}"
         print("============================================================")
         print(f"  ILA Manager v{__version__}")
         print(f"  Running at: {url}")

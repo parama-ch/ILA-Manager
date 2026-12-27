@@ -19,12 +19,15 @@ def save_project(
     proj_dir = Path(file_path).resolve().parent
     data = project.to_dict()
 
-    # Convert source_files to relative paths where possible
+    # Convert absolute source_files to relative paths where possible; preserve relative entries
     rel_sources: List[str] = []
     for sf in project.source_files:
-        try:
-            rel_sources.append(os.path.relpath(sf, proj_dir))
-        except ValueError:
+        if Path(sf).is_absolute():
+            try:
+                rel_sources.append(os.path.relpath(sf, proj_dir))
+            except ValueError:
+                rel_sources.append(sf)
+        else:
             rel_sources.append(sf)
     data["source_files"] = rel_sources
 

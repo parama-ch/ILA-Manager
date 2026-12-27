@@ -65,9 +65,18 @@ def generate_vhdl(
             intermediate_assigns.append(
                 f"{inter_sig} <= {resolved.intermediate_assign};"
             )
-            lhs = f"probe{idx}(0)" if is_single_bit else f"probe{idx}"
+            if is_single_bit:
+                lhs = f"probe{idx}(0)"
+                rhs = (
+                    f"{inter_sig}(0)"
+                    if resolved.intermediate_type.lower().startswith("std_logic_vector")
+                    else inter_sig
+                )
+            else:
+                lhs = f"probe{idx}"
+                rhs = inter_sig
             cmt = f"Converted from {sig_name}" + (f" | {warn_msg}" if warn_msg else "")
-            port_associations.append((lhs, inter_sig, cmt))
+            port_associations.append((lhs, rhs, cmt))
         else:
             # Normal connection
             lhs = f"probe{idx}(0)" if is_single_bit else f"probe{idx}"

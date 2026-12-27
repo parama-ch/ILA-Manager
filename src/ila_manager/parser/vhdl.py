@@ -450,19 +450,88 @@ class VhdlParser:
 
         return entities
 
+    def _find_arch_begin(self, text: str, start: int) -> Optional[int]:
+        """Find the architecture's top-level 'begin', skipping subprogram bodies."""
+        token_re = re.compile(
+            r"\b(?:function|procedure|begin|end|is)\b|[();]|[a-zA-Z_][a-zA-Z0-9_]*",
+            re.IGNORECASE,
+        )
+        subprog_stack: List[str] = []
+        pending_subprog: Optional[str] = None
+        awaiting_name = False
+        awaiting_end_token = False
+        paren_depth = 0
+
+        for m in token_re.finditer(text, start):
+            raw = m.group(0)
+            low = raw.lower()
+
+            if raw == "(":
+                paren_depth += 1
+                continue
+            if raw == ")":
+                paren_depth = max(0, paren_depth - 1)
+                continue
+
+            if awaiting_name:
+                if raw != ";":
+                    pending_subprog = low
+                awaiting_name = False
+                continue
+
+            if awaiting_end_token:
+                awaiting_end_token = False
+                if low in ("function", "procedure"):
+                    if subprog_stack:
+                        subprog_stack.pop()
+                    continue
+                if raw == ";" and paren_depth == 0:
+                    if subprog_stack:
+                        subprog_stack.pop()
+                    continue
+                if subprog_stack and low == subprog_stack[-1]:
+                    subprog_stack.pop()
+                continue
+
+            if low in ("function", "procedure"):
+                awaiting_name = True
+                pending_subprog = None
+                continue
+
+            if pending_subprog is not None and paren_depth == 0:
+                if low == "is":
+                    subprog_stack.append(pending_subprog)
+                    pending_subprog = None
+                    continue
+                if raw == ";":
+                    pending_subprog = None
+                    continue
+
+            if low == "end":
+                awaiting_end_token = True
+                continue
+
+            if low == "begin" and not subprog_stack:
+                return m.start()
+
+        return None
+
     def _extract_architectures(
         self, text: str
     ) -> List[Tuple[str, str, str, int, List[str]]]:
         """Extract architectures: (entity_name, arch_name, decl_block, start_line, preceding_uses)."""
-        arch_pattern = re.compile(
-            r"\barchitecture\s+([a-zA-Z0-9_]+)\s+of\s+([a-zA-Z0-9_]+)\s+is\b(.*?)\bbegin\b",
-            re.IGNORECASE | re.DOTALL,
+        arch_header_pattern = re.compile(
+            r"\barchitecture\s+([a-zA-Z0-9_]+)\s+of\s+([a-zA-Z0-9_]+)\s+is\b",
+            re.IGNORECASE,
         )
         results = []
-        for match in arch_pattern.finditer(text):
+        for match in arch_header_pattern.finditer(text):
             arch_name = match.group(1)
             ent_name = match.group(2)
-            decl_block = match.group(3)
+            begin_pos = self._find_arch_begin(text, match.end())
+            if begin_pos is None:
+                continue
+            decl_block = text[match.end() : begin_pos]
             start_line = text[: match.start()].count("\n") + 1
             preceding_uses = extract_preceding_use_clauses(text, match.start())
             results.append(
@@ -756,8 +825,12 @@ class VhdlParser:
                 kind="integer", left=left, right=right, ascending=asc, base=clean
             )
 
-        if clean_lower in ("integer", "natural", "positive"):
+        if clean_lower == "integer":
+            return TypeNode(kind="integer", left=None, right=None, base=clean)
+        if clean_lower == "natural":
             return TypeNode(kind="integer", left=0, right=2147483647, base=clean)
+        if clean_lower == "positive":
+            return TypeNode(kind="integer", left=1, right=2147483647, base=clean)
 
         # 3. Vector primitives with range: std_logic_vector(N downto 0), unsigned(7 downto 0)
         m_vec = re.match(r"^([a-zA-Z0-9_\.]+)\s*\((.*)\)$", clean, re.IGNORECASE)

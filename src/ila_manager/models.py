@@ -12,6 +12,8 @@ KindType = Literal[
 SignalKind = Literal["port_in", "port_out", "port_inout", "signal"]
 ProbeType = Literal["DATA_AND_TRIGGER", "DATA", "TRIGGER"]
 
+MAX_PROBES = 1024
+
 
 @dataclass
 class TypeNode:
@@ -54,10 +56,10 @@ class TypeNode:
             return total if self.fields else None
         if self.kind == "integer":
             if self.left is not None and self.right is not None:
-                max_val = max(abs(self.left), abs(self.right))
-                if max_val == 0:
-                    return 1
-                return max_val.bit_length()
+                lo, hi = min(self.left, self.right), max(self.left, self.right)
+                if lo < 0:
+                    return max(abs(lo) - 1, abs(hi)).bit_length() + 1
+                return hi.bit_length() if hi > 0 else 1
             return 32  # standard default integer width
         if self.kind == "boolean":
             return 1
@@ -539,7 +541,12 @@ class Ila:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> Ila:
-        probes = [Probe.from_dict(p) for p in data.get("probes", [])]
+        raw_probes = data.get("probes", [])
+        if not isinstance(raw_probes, list):
+            raise ValueError("probes must be a list")
+        if len(raw_probes) > MAX_PROBES:
+            raise ValueError(f"Too many probes ({len(raw_probes)}); maximum is {MAX_PROBES}")
+        probes = [Probe.from_dict(p) for p in raw_probes]
         ila = cls(
             name=data.get("name", "ila_0"),
             target_file=data.get("target_file", ""),
